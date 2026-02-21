@@ -1,0 +1,57 @@
+Evaluation Summary: Robust Image Registration Pipeline
+=======================================================
+
+Dataset: Synthetic chessboard pairs (DataSet01) + Underwater seafloor images (MiamiSet00)
+
+---
+
+1. SIFT Feature Detection
+   - Consistent keypoint extraction across scale and rotation changes.
+   - Underwater images: features detected successfully despite low contrast.
+
+2. Distance Ratio Analysis (distRatio sweep: 0.4 to 0.9)
+   - distRatio=0.4: ~1 match, near-zero error
+   - distRatio=0.6: moderate matches, low error
+   - distRatio=0.8: many matches, significant outlier contamination
+   - Conclusion: No single threshold eliminates outliers while preserving match count.
+
+3. Homography Estimation WITHOUT RANSAC
+   - Synthetic data (clean matches): All models converge correctly.
+   - Underwater data (noisy matches): Complete failure for all 4 models.
+
+4. Homography Estimation WITH RANSAC
+   Synthetic Dataset Results (distRatio=0.8):
+   +------------+-------------+---------+------------------+
+   | Pair       | Model       | Inliers | Avg. Error (px)  |
+   +------------+-------------+---------+------------------+
+   | 0-1        | Similarity  |   64    |      0.23        |
+   | 0-2        | Similarity  |   64    |      0.20        |
+   | 0-3        | Projective  |   64    |      0.30        |
+   +------------+-------------+---------+------------------+
+
+   Underwater Dataset Results (distRatio=0.8):
+   +----------------+-------------+---------+------------------+
+   | Pair           | Model       | Inliers | Avg. Error (px)  |
+   +----------------+-------------+---------+------------------+
+   | Seafloor       | Translation |   73    |      3.94        |
+   | Seafloor       | Similarity  |   79    |     81.35        |
+   | Seafloor       | Affine      |   88    |     23.67        |
+   | Seafloor       | Projective  |   76    |    224.18        |
+   +----------------+-------------+---------+------------------+
+
+5. Model Selection
+   - Pair 0-1: Similarity (rotation only)
+   - Pair 0-2: Similarity (rotation + uniform scale)
+   - Pair 0-3: Projective (non-uniform distortion requires full homography)
+   - Overfitting observed when using higher-DoF models on simple transformations.
+
+6. Impact of Normalization
+   - Minimal impact on synthetic dataset (already well-conditioned).
+   - Significant error reduction on underwater dataset for Similarity, Affine, Projective models.
+   - Normalization addresses numerical instability, complementing RANSAC's geometric robustness.
+
+Key Conclusions:
+   - RANSAC is mandatory for real-world feature-based registration.
+   - Model parsimony prevents overfitting.
+   - Data normalization is essential for numerical stability.
+   - The complete pipeline (SIFT + NNDR + Normalized DLT + RANSAC) is robust and effective.
